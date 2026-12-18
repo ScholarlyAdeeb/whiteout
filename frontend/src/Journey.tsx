@@ -10,7 +10,7 @@ type Cell = number|string|null
 type Route={nearby?:(string|null)[],lines:L.LatLngTuple[][],line:L.LatLngTuple[],km:number[],minutes:number,durations:number[],rows:Value[][],effective?:Value[][],layers:Record<string,Cell[][]>}
 type Plan=Route & {snap_m:Value[],date:string,start:number,origin:string,destination:string,alternatives:Route[],best:null|{index:number,slot:number,low:number,arrival:number}}
 type Props=ComponentProps<typeof TopNav> & {origin:string,destination:string,departure:string}
-const labels:Record<string,string>={trend:'Winter trend (experimental)',visibility:'Forecast visibility',estimate:'Airport-trained estimate · metres',cause:'Cause · fog / mist / smog',ml:'Experimental ML · below 1 km',pm2_5:'PM2.5',pm10:'PM10',relative_humidity_2m:'Humidity'}
+const labels:Record<string,string>={visibility:'Visibility',cause:'Cause · fog / mist / smog',pm2_5:'Air quality · PM2.5'}
 const pad=(n:number)=>String(n).padStart(2,'0')
 function clock(t:number){
  const n=Math.round(t)
@@ -46,20 +46,17 @@ function Warning({route,slot,time,inspect}:{route:Route,slot:number,time:number,
  const j=a+row.slice(a,b).indexOf(Math.min(...row.slice(a,b).map(Number)))
  const place=route.nearby?.[j]
  const at=(n:number)=>clock(time+sum(route.durations.slice(0,n)))
- return <button className="disagree" onClick={()=>inspect(j,route.layers.estimate?.[slot]?.[j]!=null?'estimate':'visibility')}>
+ return <button className="disagree" onClick={()=>inspect(j,'visibility')}>
  Possible visibility below {limit===200?'200 m':'1 km'} {place?'near '+place:''}
  <span>Km {sum(route.km.slice(0,a)).toFixed(1)}–{sum(route.km.slice(0,b)).toFixed(1)} · Expected passage {at(a)}–{at(b)} IST</span></button>
 }
 
 function VisibilityReview({route,slot,time,inspect}:{route:Route,slot:number,time:number,inspect:(index:number,layer:string)=>void}){
- const row=route.rows[slot], flags=route.layers.ml[slot]
+ const row=route.rows[slot]
  const minIndex=row.reduce<number>((best,v,j)=>v!=null&&(best<0||v<Number(row[best]))?j:best,-1)
  const distance=(test:(j:number)=>boolean)=>sum(route.km.filter((_,j)=>test(j)))
  const estimates=route.layers.estimate?.[slot]??[]
  const lowest=estimates.reduce<number>((best,v,j)=>typeof v==="number"&&(best<0||v<Number(estimates[best]))?j:best,-1)
- const flagged=distance(j=>flags[j]===1)
- const evaluated=distance(j=>flags[j]!=null)
- const conflict=row.findIndex((v,j)=>v!=null&&v>=1000&&flags[j]===1)
  const causes=route.layers.cause?.[slot]??[]
  const causeKm=Object.keys(causeNames).map(c=>[c,distance(j=>causes[j]===c)] as const).filter(([,d])=>d>0)
  const start=sum(route.km.slice(0,minIndex))
@@ -74,28 +71,22 @@ function VisibilityReview({route,slot,time,inspect}:{route:Route,slot:number,tim
  <div>Below 1 km · {stats(route,slot).missing?'Partial data · ':''}{minIndex<0?'Unknown':km(stats(route,slot).poor)}</div>
  {causeKm.length>0&&<button onClick={()=>inspect(Math.max(0,causes.findIndex(c=>c!=='clear')),'cause')}>
  Likely cause ↗ <span>{causeKm.map(([c,d])=>causeNames[c]+' '+km(d)).join(' · ')}</span></button>}
- {lowest>=0&&<button className="estimateLink" onClick={()=>inspect(lowest,'estimate')}>
+ {lowest>=0&&<button className="estimateLink" onClick={()=>inspect(lowest,'visibility')}>
  <small>Lowest airport-trained estimate ↗</small>
  <span><strong>{approx(estimates[lowest])}</strong> near km {km(sum(route.km.slice(0,lowest))+route.km[lowest]/2).replace(' km','')}</span>
  <span>Forecast there: {value('visibility',row[lowest])} · {km(distance(j=>estimates[j]!=null))} modelled</span>
  </button>}
- {evaluated>0?<button onClick={()=>inspect(Math.max(0,flags.indexOf(1)),'ml')}>
- Experimental ML ↗ <span>{km(flagged)} flagged below 1 km out of {km(evaluated)} evaluated</span></button>:<p>ML unavailable for this departure.</p>}
- {conflict>=0&&<button className="disagree" onClick={()=>inspect(conflict,'ml')}>Forecast and ML disagree ↗<span>ML flags possible low visibility where the forecast shows at least 1 km. Inspect the first stretch.</span></button>}
  </section>
 }
 function color(layer:string,v:Cell){
  if(v==null)return '#969696'
  if(typeof v==='string')return causeColors[v]??'#969696'
- if(layer==='ml')return v?'#cd3200':'#30465a'
- if(layer==='visibility'||layer==='estimate'||layer==='trend')return v<200?'#bb1726':v<1000?'#ff6500':'#253746'
+ if(layer==='visibility')return v<200?'#bb1726':v<1000?'#ff6500':'#253746'
  return 'hsl('+(44-38*Math.min(1,v/(layer==='relative_humidity_2m'?100:250)))+',90%,48%)'
 }
 function value(layer:string,v:Cell){
  if(v==null)return 'Unavailable'
  if(typeof v==='string')return causeNames[v]??v
- if(layer==='ml')return v?'Flagged <1 km':'No flag'
- if(layer==='estimate'||layer==='trend')return approx(v)
  return v+(layer==='visibility'?' m':layer==='relative_humidity_2m'?'%':' µg/m³')
 }
 function MapView({route,series,layer,select,selected,other}:{route:Route,series:Cell[],layer:string,select:(j:number)=>void,selected:number,other:Route[]}){
@@ -183,7 +174,7 @@ export function Journey(props:Props){
  const [from,setFrom]=useState(props.origin),[to,setTo]=useState(props.destination)
  const [start,setStart]=useState(props.departure),[date,setDate]=useState('')
  const [plan,setPlan]=useState<Plan>(),[busy,setBusy]=useState(false),[error,setError]=useState('')
- const [idx,setIdx]=useState(0),[slot,setSlot]=useState(0),[layer,setLayer]=useState('visibility')
+ const [idx,setIdx]=useState(0),[slot,setSlot]=useState(0),[layer,setLayer]=useState('visibility'),[raw,setRaw]=useState(false)
  const [selected,setSelected]=useState(0),[playing,setPlaying]=useState(false)
  const [places,setPlaces]=useState<string[]>([])
  const request=useRef<AbortController|null>(null)
@@ -206,7 +197,7 @@ export function Journey(props:Props){
  }
  useEffect(()=>{
   fetch('/api/places').then(r=>r.json()).then(x=>setPlaces(x.places)).catch(()=>{})
-  const timer=setTimeout(load,100)
+  const timer=from.trim() && to.trim() ? setTimeout(load,100) : undefined
   return ()=>{clearTimeout(timer);request.current?.abort()}
  },[])
  useEffect(()=>{
@@ -215,7 +206,7 @@ export function Journey(props:Props){
   return ()=>clearInterval(timer)
  },[playing])
  const routes=plan?[plan,...plan.alternatives]:[],r=routes[idx],best=plan?.best
- const series=r?(layer==='visibility'?r.rows:r.layers[layer]??r.rows.map(row=>row.map(()=>null)))[slot]:[]
+ const series=r?(layer==='visibility'?(raw?r.rows:r.effective??r.rows):r.layers[layer]??r.rows.map(row=>row.map(()=>null)))[slot]:[]
  const time=(plan?.start??0)+slot*15
  const midpoint=r?time+sum(r.durations.slice(0,selected))+r.durations[selected]/2:0
  function inspect(j:number,key:string){
@@ -266,28 +257,27 @@ export function Journey(props:Props){
  </aside>
  {r&&plan?<article>
  <div className="tools"><label>Map layer <select value={layer} onChange={e=>setLayer(e.target.value)}>{Object.entries(labels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
- <span>{(layer==='visibility'||layer==='estimate'||layer==='trend')?'Red <200 m · Orange 200–999 m · Ink ≥1 km':layer==='ml'?'Red = flagged · Ink = no flag':layer==='cause'?'Blue = fog · Teal = mist · Brown = smog/haze · Ink = other':layer==='relative_humidity_2m'?'Gold → red · 0–100%':'Gold → red · 0–250+ µg/m³'} · Grey = unknown</span></div>
+ {layer==='visibility'&&<label className="rawToggle"><input type="checkbox" checked={raw} onChange={e=>setRaw(e.target.checked)}/> Show raw forecast</label>}
+ <span>{layer==='visibility'?(raw?'Raw Open-Meteo forecast · ':'Airport-trained estimate where available · ')+'Red <200 m · Orange 200–999 m · Ink ≥1 km':layer==='cause'?'Blue = fog · Teal = mist · Brown = smog/haze · Ink = other':'Gold → red · 0–250+ µg/m³'} · Grey = unknown</span></div>
  <MapView route={r} series={series} layer={layer} select={setSelected} selected={selected} other={routes}/>
  <div className="dock">
  <div className="duo"><h2>{clock(time)} IST</h2><button aria-label={playing?'Pause':'Play'} onClick={()=>setPlaying(!playing)}>{playing?<Pause/>:<Play/>}</button></div>
  <input aria-label="Departure scenario" type="range" min="0" max="16" value={slot} onChange={e=>{setPlaying(false);setSlot(+e.target.value)}}/>
  <div className="duo"><small>{clock(plan.start)}</small><small>{clock(plan.start+240)}</small></div>
  <div className="strip">{series.map((v,j)=><button key={j} aria-label={'Segment '+(j+1)+' '+value(layer,v)} aria-pressed={selected===j} style={{background:color(layer,v),flex:r.km[j]}} onClick={()=>setSelected(j)}/>)}</div>
- <b>{pointStart.toFixed(1)}–{km(pointStart+r.km[selected])} · {labels[layer]} {value(layer,series[selected])}</b>
+ <b>{pointStart.toFixed(1)}–{km(pointStart+r.km[selected])} · {layer==='visibility'&&raw?'Raw forecast':labels[layer]} {value(layer,series[selected])}</b>
  <p className="segmentInfo">Midpoint ETA {clock(midpoint)} · Forecast {clock(Math.floor(midpoint/60)*60+30)} IST<br/>
- Visibility {value('visibility',r.rows[slot][selected])} · Cause {value('cause',r.layers.cause?.[slot]?.[selected]??null)} · ML {value('ml',r.layers.ml[slot][selected])} · Humidity {value('relative_humidity_2m',r.layers.relative_humidity_2m[slot][selected])} · PM2.5 {value('pm2_5',r.layers.pm2_5[slot][selected])}</p>
+ Visibility {value('visibility',r.rows[slot][selected])} · Cause {value('cause',r.layers.cause?.[slot]?.[selected]??null)} · Humidity {value('relative_humidity_2m',r.layers.relative_humidity_2m[slot][selected])} · PM2.5 {value('pm2_5',r.layers.pm2_5[slot][selected])}</p>
  <p>Fog indicates suspended droplets. Mist is lighter droplet haze. Smog is a proxy for haze or smoke, not an air quality measurement. Other means no specific cause identified.</p>
  <p>{r.layers.precision?.[slot]?.[selected]!=null?
  'This label matched '+Math.round(Number(r.layers.precision[slot][selected])*100)+'% of airport calibration reports when predicted. Local confidence is unknown.':
  r.layers.estimate?.[slot]?.[selected]!=null?'Too few calibration examples for this label.':'Rule or missing data. Confidence unavailable.'}</p>
- {r.layers.trend?.[slot]?.[selected]!=null&&<div className="estimateBox"><small>Winter trend · experimental</small>
- <p>{approx(r.layers.trend[slot][selected])} (range {approx(r.layers.trendLow[slot][selected])} to {approx(r.layers.trendHigh[slot][selected])}). Trained on prior-day forecasts. Live lead times vary. Missed 85% of dense events in airport tests. Excluded from ranking.</p></div>}
- {r.layers.estimate?.[slot]?.[selected]!=null&&<div className="estimateBox">
+  {r.layers.estimate?.[slot]?.[selected]!=null&&<div className="estimateBox">
  <small>Airport-trained estimate · selected stretch</small>
  <div><strong>{approx(r.layers.estimate[slot][selected])}</strong> median estimate</div>
  <p>Model range {approx(r.layers.lower[slot][selected])} to {approx(r.layers.upper[slot][selected])}. 90% range: it contained 89.7% of held-out 2026 airport observations. A lower bound near 0 m means fog could close in completely.</p>
  </div>}
- <p>Dec–Feb mornings, 04:00–09:59 IST: ranking uses the airport-trained estimate, which caught 90.8% of held-out hours below 1 km versus 50% for the raw forecast. Cause comes from a separate classifier, trained on airport METAR fog, mist and haze reports; elsewhere a humidity and PM2.5 rule is used. The ML flag stays experimental and unranked.</p>
+ <p>Dec–Feb mornings, 04:00–09:59 IST: ranking uses the airport-trained estimate, which caught 90.8% of held-out hours below 1 km versus 50% for the raw forecast. Cause comes from a separate classifier, trained on airport METAR fog, mist and haze reports; elsewhere a humidity and PM2.5 rule is used.</p>
  <small>OSRM · Open-Meteo · CAMS</small>
  </div></article>:<div className="waiting" aria-busy={busy} role="status">{busy?'Matching road segments to hourly forecasts…':'Enter a journey to see the map.'}</div>}
  </main></>

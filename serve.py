@@ -25,6 +25,8 @@ class Dashboard(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type",{".js":"text/javascript",".css":"text/css",".html":"text/html"}[asset.suffix])
             self.send_header("Content-Length",str(len(content)))
+            # Hashed bundles never change; the page must be rechecked so a rebuild shows up.
+            self.send_header("Cache-Control","public, max-age=31536000, immutable" if asset.suffix in (".js",".css") else "no-cache")
             self.end_headers()
             self.wfile.write(content)
             return

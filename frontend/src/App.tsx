@@ -38,8 +38,8 @@ export default function App() {
   );
 
   // Shared Journey State across Landing, Planner, and Comparison
-  const [origin, setOrigin] = useState<string>('New Delhi');
-  const [destination, setDestination] = useState<string>('Chandigarh');
+  const [origin, setOrigin] = useState<string>('');
+  const [destination, setDestination] = useState<string>('');
   const [departureTime, setDepartureTime] = useState<string>('04:30');
 
   useEffect(() => {

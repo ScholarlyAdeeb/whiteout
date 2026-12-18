@@ -104,8 +104,8 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const o = formOrigin.trim() || 'New Delhi';
-    const d = formDestination.trim() || 'Chandigarh';
+    const o = formOrigin.trim();
+    const d = formDestination.trim();
     const t = formTime.trim() || '06:00';
     onLaunchPlanner(o, d, t);
   };
@@ -639,7 +639,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                     list="wo-corridor-cities"
                     value={formOrigin}
                     onChange={(e) => setFormOrigin(e.target.value)}
-                    placeholder="New Delhi"
+                    required pattern=".*\S.*" placeholder="City or coordinates"
                     className="w-full bg-[var(--wo-surface-pure)] border border-[var(--wo-on-surface)] px-4 py-4 font-body text-[17px] text-[var(--wo-on-surface)] placeholder:text-[var(--wo-on-surface-muted)] focus:border-[var(--wo-accent)] focus:outline-none"
                   />
                 </label>
@@ -655,7 +655,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                     list="wo-corridor-cities"
                     value={formDestination}
                     onChange={(e) => setFormDestination(e.target.value)}
-                    placeholder="Chandigarh"
+                    required pattern=".*\S.*" placeholder="City or coordinates"
                     className="w-full bg-[var(--wo-surface-pure)] border border-[var(--wo-on-surface)] px-4 py-4 font-body text-[17px] text-[var(--wo-on-surface)] placeholder:text-[var(--wo-on-surface-muted)] focus:border-[var(--wo-accent)] focus:outline-none"
                   />
                 </label>
