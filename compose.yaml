@@ -1,0 +1,16 @@
+services:
+  prepare:
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    profiles: [prepare]
+    volumes: ["./routing:/data"]
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        osrm-extract -p /opt/car.lua /data/india.osm.pbf
+        osrm-partition /data/india.osrm
+        osrm-customize /data/india.osrm
+  router:
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    volumes: ["./routing:/data:ro"]
+    ports: ["127.0.0.1:5000:5000"]
+    command: ["osrm-routed", "--algorithm", "mld", "/data/india.osrm"]

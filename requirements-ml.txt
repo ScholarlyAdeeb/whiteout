@@ -1,0 +1,6 @@
+# Saved models are pickles tied to the scikit-learn version that trained them.
+# Retrain (train.py, regression.py) and update inference.TRUSTED if you change this pin.
+scikit-learn==1.9.*
+joblib>=1.5,<2
+numpy>=2.0,<3
+threadpoolctl>=3

@@ -1,0 +1,213 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-headline: "Mulish", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Mulish", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-label: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-fog-white: #F3F3F0;
+  --color-carbon-black: #151515;
+  --color-concrete-grey: #A4A5A1;
+  --color-industrial-orange: #FF4D00;
+  --color-industrial-orange-ink: #EB4700;
+  --color-dense-fog: #C81E1E;
+
+  --color-night-asphalt: #101110;
+  --color-night-graphite: #191A19;
+  --color-night-elevated: #222321;
+  --color-night-white: #F1F0EB;
+  --color-night-grey: #A9AAA5;
+  --color-night-orange: #FF5A1F;
+  --color-night-amber: #E9A23B;
+  --color-night-red: #ED5353;
+  --color-night-outline: #2D2F2D;
+  --color-night-outline-subtle: #242624;
+}
+
+:root {
+  --wo-surface: #F3F3F0;
+  --wo-surface-container: #E2E3E0;
+  --wo-surface-pure: #FFFFFF;
+  --wo-on-surface: #151515;
+  --wo-on-surface-muted: #5D5F5D;
+  --wo-primary: #151515;
+  --wo-on-primary: #FFFFFF;
+  --wo-outline: #A4A5A1;
+  --wo-outline-subtle: #C6C7C4;
+  --wo-accent: #FF4D00;
+  --wo-danger: #C81E1E;
+  --wo-warning: #B45309;
+  --wo-map-grid: #E2E3E0;
+  --wo-map-contour: #D2D3D0;
+  --wo-map-river: #B6B7B3;
+  --wo-map-road: #5D5F5D;
+  --wo-map-fog-1: #D5D6D2;
+  --wo-map-fog-2: #C6C7C4;
+}
+
+.dark {
+  --wo-surface: #101110;
+  --wo-surface-container: #222321;
+  --wo-surface-pure: #191A19;
+  --wo-on-surface: #F1F0EB;
+  --wo-on-surface-muted: #A9AAA5;
+  --wo-primary: #F1F0EB;
+  --wo-on-primary: #101110;
+  --wo-outline: #2D2F2D;
+  --wo-outline-subtle: #242624;
+  --wo-accent: #FF5A1F;
+  --wo-danger: #ED5353;
+  --wo-warning: #E9A23B;
+  --wo-map-grid: #191A19;
+  --wo-map-contour: #242624;
+  --wo-map-river: #2D2F2D;
+  --wo-map-road: #4A4C49;
+  --wo-map-fog-1: #2A2C2A;
+  --wo-map-fog-2: #222422;
+}
+
+html,
+body {
+  background-color: var(--wo-surface);
+  color: var(--wo-on-surface);
+  font-family: var(--font-body);
+}
+
+.wordmark-wide {
+  letter-spacing: 0.14em;
+}
+
+.hatch-missing {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--wo-surface-container),
+    var(--wo-surface-container) 4px,
+    var(--wo-outline-subtle) 4px,
+    var(--wo-outline-subtle) 5px
+  );
+}
+
+.hatch-dense {
+  background-image: repeating-linear-gradient(
+    45deg,
+    #C81E1E,
+    #C81E1E 4px,
+    #9E1414 4px,
+    #9E1414 6px
+  );
+}
+
+/* Swiss-industrial continuous timeline scrubber */
+input[type="range"].whiteout-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 36px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-x;
+}
+input[type="range"].whiteout-scrubber:focus {
+  outline: none;
+}
+input[type="range"].whiteout-scrubber::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 2px;
+  background: var(--wo-outline);
+  border-radius: 0px;
+}
+input[type="range"].whiteout-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 24px;
+  width: 12px;
+  border-radius: 0px;
+  background: var(--wo-accent);
+  border: 1.5px solid var(--wo-on-surface);
+  margin-top: -11px;
+  transition: transform 150ms ease-out;
+}
+input[type="range"].whiteout-scrubber:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--wo-on-surface);
+  outline-offset: 2px;
+}
+input[type="range"].whiteout-scrubber::-moz-range-track {
+  width: 100%;
+  height: 2px;
+  background: var(--wo-outline);
+  border-radius: 0px;
+}
+input[type="range"].whiteout-scrubber::-moz-range-thumb {
+  height: 24px;
+  width: 12px;
+  border-radius: 0px;
+  background: var(--wo-accent);
+  border: 1.5px solid var(--wo-on-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Motion leaves the map geometry and numerical readouts steady. */
+@keyframes wo-enter {
+  from { opacity: 0; translate: 0 7px }
+  to { opacity: 1; translate: 0 0 }
+}
+@keyframes wo-fade { from {opacity:0} to {opacity:1} }
+@keyframes wo-progress {
+  from {transform:translateX(-120%)}
+  to {transform:translateX(320%)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  ::view-transition-old(root) { animation: wo-fade 155ms ease-in reverse both }
+  ::view-transition-new(root) { animation: wo-fade 215ms ease-out both }
+  #root { animation: wo-fade 310ms ease-out }
+  main h1 { animation: wo-enter 370ms cubic-bezier(.22,.72,.21,1) both }
+  .journey article, .journey .routeItem, .journey .suggest, .journey [role=alert] {
+    animation: wo-enter 245ms ease-out backwards;
+  }
+  .journey .routeItem + .routeItem { animation-delay:45ms }
+  .journey .suggest { animation-delay:80ms }
+  .journey .picker[open] { animation:wo-enter 190ms ease-out }
+  .journey .picker::backdrop { animation:wo-fade 185ms ease-out }
+  .journey .picker[data-closing]::backdrop { animation:wo-fade 140ms ease-in reverse forwards }
+  .journey .waiting[aria-busy=true] { position:relative; overflow:hidden; animation:wo-fade 180ms ease-out }
+  .journey .waiting[aria-busy=true]::after {
+    content:""; position:absolute; top:0; left:0; height:2px; width:33%;
+    background:var(--wo-accent); animation:wo-progress 1.7s ease-in-out infinite;
+  }
+  .journey :is(input,select,button), header button {
+    transition:background-color 180ms, border-color 180ms, color 180ms, scale 130ms, box-shadow 160ms;
+  }
+  .journey :is(input,select):focus-visible { box-shadow:0 0 0 2px var(--wo-accent) }
+  .journey button:active:not(:disabled),header button:active { scale:.985 }
+  .locations button svg { transition:rotate 230ms ease-out }
+  .locations button:active svg { rotate:180deg }
+  @media (hover:hover) {
+    .journey :is(.routeItem,.suggest,.pinActions button):hover { box-shadow:inset 0 -2px var(--wo-accent) }
+  }
+  @supports (animation-timeline:view()) {
+    #story > div, #map-preview > div, #journey-form > div, main > section + section > div {
+      animation:wo-enter linear both;
+      animation-timeline:view();
+      animation-range:entry 0% entry 18%;
+    }
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  #root *, #root *::before, #root *::after, .picker::backdrop {
+    animation:none!important; transition:none!important;
+  }
+}
