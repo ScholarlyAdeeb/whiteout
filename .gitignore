@@ -17,3 +17,9 @@ vidp_jan2025.csv
 !experiments/stitched/*.json
 routing/
 baseline.json
+
+.aws-sam/
+samconfig.toml
+
+.venv/
+!experiments/README.md

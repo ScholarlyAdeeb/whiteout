@@ -1,0 +1,54 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Whiteout route planner and React app
+Resources:
+  Gateway:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 8
+        ThrottlingRateLimit: 2
+  Planner:
+    Type: AWS::Serverless::Function
+    Metadata:
+      DockerContext: .
+      Dockerfile: Dockerfile
+      DockerTag: whiteout
+    Properties:
+      PackageType: Image
+      Architectures: [x86_64]
+      Timeout: 28
+      MemorySize: 2048
+      Environment:
+        Variables:
+          WHITEOUT_ENV: production
+          WHITEOUT_ROUTER: amazon
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+          LOKY_MAX_CPU_COUNT: '1'
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: geo-routes:CalculateRoutes
+              Resource:
+                Fn::Sub: 'arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default'
+      Events:
+        Home:
+          Type: HttpApi
+          Properties:
+            ApiId: {Ref: Gateway}
+            Path: /
+            Method: GET
+            PayloadFormatVersion: '2.0'
+        Requests:
+          Type: HttpApi
+          Properties:
+            ApiId: {Ref: Gateway}
+            Path: '/{proxy+}'
+            Method: GET
+            PayloadFormatVersion: '2.0'
+Outputs:
+  Site:
+    Value:
+      Fn::Sub: 'https://${Gateway}.execute-api.${AWS::Region}.${AWS::URLSuffix}/'

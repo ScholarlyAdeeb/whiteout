@@ -8,7 +8,7 @@ import './journey.css'
 type Value = number|null
 type Cell = number|string|null
 type Route={nearby?:(string|null)[],lines:L.LatLngTuple[][],line:L.LatLngTuple[],km:number[],minutes:number,durations:number[],rows:Value[][],effective?:Value[][],layers:Record<string,Cell[][]>}
-type Plan=Route & {snap_m:Value[],date:string,start:number,origin:string,destination:string,alternatives:Route[],best:null|{index:number,slot:number,low:number,arrival:number}}
+type Plan=Route & {router?:string,snap_m:Value[],date:string,start:number,origin:string,destination:string,alternatives:Route[],best:null|{index:number,slot:number,low:number,arrival:number}}
 type Props=ComponentProps<typeof TopNav> & {origin:string,destination:string,departure:string}
 const labels:Record<string,string>={visibility:'Visibility',cause:'Cause · fog / mist / smog',pm2_5:'Air quality · PM2.5'}
 const pad=(n:number)=>String(n).padStart(2,'0')
@@ -100,7 +100,7 @@ function MapView({route,series,layer,select,selected,other}:{route:Route,series:
   tiles.on('tileerror',()=>setOffline(true)).on('load',()=>setOffline(!holder.current?.querySelector('.leaflet-tile-loaded'))).addTo(m)
   return ()=>{m.remove();map.current=null}
  },[])
- function fit(){map.current?.fitBounds(L.latLngBounds(route.line),{padding:[48,56],maxZoom:15})}
+ function fit(){map.current?.fitBounds(L.latLngBounds(route.line),{padding:[48,56],maxZoom:15,animate:false})}
  useEffect(()=>{
   const observer=new ResizeObserver(()=>{map.current?.invalidateSize();fit()})
   observer.observe(holder.current!)
@@ -278,7 +278,7 @@ export function Journey(props:Props){
  <p>Model range {approx(r.layers.lower[slot][selected])} to {approx(r.layers.upper[slot][selected])}. 90% range: it contained 89.7% of held-out 2026 airport observations. A lower bound near 0 m means fog could close in completely.</p>
  </div>}
  <p>Dec–Feb mornings, 04:00–09:59 IST: ranking uses the airport-trained estimate, which caught 90.8% of held-out hours below 1 km versus 50% for the raw forecast. Cause comes from a separate classifier, trained on airport METAR fog, mist and haze reports; elsewhere a humidity and PM2.5 rule is used.</p>
- <small>OSRM · Open-Meteo · CAMS</small>
+ <small>{plan?.router??'OSRM'} · Open-Meteo · CAMS</small>
  </div></article>:<div className="waiting" aria-busy={busy} role="status">{busy?'Matching road segments to hourly forecasts…':'Enter a journey to see the map.'}</div>}
  </main></>
 }

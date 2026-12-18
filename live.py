@@ -62,6 +62,10 @@ def samples(route, lines=None):
 
 def journey(start, get=fetch, *, map_data=None, road=ROAD):
     data = get(road, alternatives=2 if map_data is not None else "false", overview="full", geometries="geojson", annotations="distance,duration")
+    return analyse_routes(start, data, get, map_data)
+
+
+def analyse_routes(start, data, get, map_data):
     if not data.get("routes"):
         raise ValueError("No driving route returned")
     if map_data is not None:
@@ -215,7 +219,8 @@ def plan(origin="Delhi", destination="Agra", departure="05:00", day=None):
     if a == b:
         raise ValueError("Choose two different places.")
     host = os.getenv("WHITEOUT_OSRM_URL","https://router.project-osrm.org").rstrip("/")
-    if os.getenv("AWS_LAMBDA_FUNCTION_NAME") or os.getenv("WHITEOUT_ENV")=="production":
+    amazon = os.getenv("WHITEOUT_ROUTER") == "amazon"
+    if not amazon and (os.getenv("AWS_LAMBDA_FUNCTION_NAME") or os.getenv("WHITEOUT_ENV")=="production"):
         if not urlsplit(host).hostname or urlsplit(host).hostname.rstrip(".")=="router.project-osrm.org":
             raise ValueError("Configure WHITEOUT_OSRM_URL for production routing.")
     road = host + "/route/v1/driving" + f"/{a[1]},{a[0]};{b[1]},{b[0]}"
@@ -230,7 +235,13 @@ def plan(origin="Delhi", destination="Agra", departure="05:00", day=None):
     elif start <= now:
         start += timedelta(days=1)
     dashboard = {"origin":origin,"destination":destination,"places":list(PLACES),"date": str(start.date()), "rows": []}
-    route = journey(start, map_data=dashboard, road=road)
+    if amazon:
+        from amazon_routes import directions
+        dashboard["router"] = "Amazon Location Service"
+        route = analyse_routes(start, directions(a,b,start), fetch, dashboard)
+    else:
+        dashboard["router"] = "OSRM"
+        route = journey(start, map_data=dashboard, road=road)
     paths = dashboard.pop("others", [])
     dashboard.update(profile(route,start.minute))
     dashboard["start"] = start.hour*60 + start.minute
