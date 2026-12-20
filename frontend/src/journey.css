@@ -34,6 +34,9 @@
 .journey .dock{border-top:var(--line);padding:12px 24px}
 .dock h2{margin:0;font-size:28px}
 .dock .duo button{padding:10px}
+.timeSteps{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+.timeSteps button{min-height:44px;padding:0 8px;font:inherit;font-size:13px}
+.timeSteps button:disabled{opacity:.45}
 .dock input{width:100%;accent-color:var(--wo-accent);height:24px}
 .strip{margin:14px 0 6px;display:flex;gap:2px;overflow:auto;padding:3px}
 .strip button{min-width:5px;height:20px}

@@ -1,6 +1,8 @@
 """Whiteout prototype. Segment forecasts are hourly, starting at 05:00 IST."""
 from dataclasses import dataclass
 
+DEPARTURES = range(0, 24 * 60 + 1, 15)
+
 
 @dataclass(frozen=True)
 class Segment:
@@ -32,7 +34,7 @@ def exposure(route, delay, threshold=200):
 
 
 def compare(route):
-    return [(delay, *exposure(route, delay)) for delay in range(0, 241, 15)]
+    return [(delay, *exposure(route, delay)) for delay in DEPARTURES]
 
 
 if __name__ == "__main__":

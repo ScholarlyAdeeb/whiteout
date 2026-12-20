@@ -13,7 +13,7 @@ Whiteout helps drivers in India compare routes and departure times before a wint
 ## Try a journey
 
 1. Enter an origin and destination in India, or drop pins on the map. Choose a start time in IST.
-2. Compare 17 departures over four hours. Each stretch covers up to 5 km. Select a stretch to inspect its estimated visibility, likely cause and particulate levels.
+2. Compare 97 departures at 15-minute intervals over 24 hours. Each stretch covers up to 5 km. Select a stretch to inspect its estimated visibility, likely cause and particulate levels.
 3. Select the recommendation to see the chosen route and departure. Ties favour earlier arrival. If every trip has missing visibility data, Whiteout withholds the recommendation.
 
 ![Visibility timeline and selected road stretch in the Delhi to Noida example](docs/images/planner.jpg)
@@ -29,6 +29,19 @@ At 04:00 IST on 4 January 2025, an archived forecast estimated **24,140 m** of v
 Across 2,125 held-out winter morning reports from four airports, Whiteout detected **296 of 365** hours below 200 m, compared with **215** for the raw forecast. It also issued **294 false alarms**. The [evaluation guide](experiments/README.md) documents the trade-off and the separate prior-day experiment.
 
 > **For pre-trip planning only.** Airport results do not establish highway accuracy. Local fog can be missed. Check official road warnings and conditions before travelling.
+
+## Run with AWS SAM
+
+Start Docker Desktop with Linux containers and install the AWS SAM CLI. From the repository root, run these PowerShell commands.
+
+```powershell
+sam build --region ap-south-1
+sam local start-api --region ap-south-1 --env-vars sam-local.json
+```
+
+Open [the planner](http://127.0.0.1:3000/#planner). Check [model health](http://127.0.0.1:3000/api/health), then try Delhi to Noida at 04:30 IST. The local override uses OSRM for development and needs no AWS credentials. Internet access is required for live routing and forecasts. Rebuild after changing the source. The cloud template retains Amazon Location.
+
+Use the slider or the 15-minute controls. The 97 choices include the start time and the same time next day. Adjacent choices can share hourly forecasts. Outside winter morning model coverage, ranking uses raw visibility. A later departure can change the available model coverage as well as the weather.
 
 ## Run locally
 

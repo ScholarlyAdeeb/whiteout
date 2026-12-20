@@ -28,6 +28,19 @@ def example():
 
 
 class Amazon(unittest.TestCase):
+    @patch.dict("os.environ", WHITEOUT_ENV="local", WHITEOUT_ROUTER="osrm",
+                AWS_LAMBDA_FUNCTION_NAME="Planner", AWS_SAM_LOCAL="true",
+                WHITEOUT_OSRM_URL="https://router.project-osrm.org")
+    def test_demo_router_only_in_local_sam(self):
+        from live import plan
+        with patch("live.journey", side_effect=RuntimeError("OSRM selected")) as route:
+            with self.assertRaisesRegex(RuntimeError, "OSRM selected"):
+                plan()
+            route.assert_called_once()
+        with patch.dict("os.environ", AWS_SAM_LOCAL="false"):
+            with self.assertRaisesRegex(ValueError, "WHITEOUT_OSRM_URL"):
+                plan()
+
     def test_sampler(self):
         stretches=list(samples(aws.convert(example()["Routes"][0])))
         self.assertAlmostEqual(sum(k for k,_,_ in stretches),18.5)
@@ -66,7 +79,8 @@ class Amazon(unittest.TestCase):
         self.assertEqual(result["statusCode"],200)
         data=json.loads(result["body"])
         self.assertEqual(data["router"],"Amazon Location Service")
-        self.assertEqual(len(data["rows"]),17)
+        self.assertEqual(len(data["rows"]),97)
+        self.assertTrue(all(len(layer)==97 for layer in data["layers"].values()))
         self.assertIsNotNone(data["best"])
 
     def test_boundaries(self):

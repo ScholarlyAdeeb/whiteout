@@ -1,0 +1,6 @@
+{
+  "Planner": {
+    "WHITEOUT_ENV": "local",
+    "WHITEOUT_ROUTER": "osrm"
+  }
+}

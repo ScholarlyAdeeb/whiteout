@@ -7,6 +7,18 @@ START = datetime(2026, 12, 19, 5, tzinfo=IST)
 
 
 class Pipeline(unittest.TestCase):
+    def test_next_day_departure(self):
+        from live import profile, recommend
+        from whiteout import Segment
+        # Start at 23:45 IST. The final departure must use tomorrow's data.
+        route = profile([Segment(5, 10, (100,)*24 + (800,), 30)], 45)
+        self.assertEqual(route["rows"][92], [100])
+        self.assertEqual(route["rows"][93], [800])
+        self.assertEqual(route["rows"][96], [800])
+        self.assertEqual(recommend([route])["slot"], 93)
+        route["rows"] = [[100] for _ in range(96)] + [[800]]
+        self.assertEqual(recommend([route])["arrival"], 1450)
+
     def test_route_to_forecast(self):
         def get(url, **params):
             if url == ROAD:
@@ -19,7 +31,7 @@ class Pipeline(unittest.TestCase):
         route = journey(START, get)
         self.assertEqual([s.minutes for s in route], [40,20])
         self.assertEqual(compare(route)[0], (0,5,0))
-        self.assertEqual(compare(route)[-1], (240,0,7.5))
+        self.assertEqual(compare(route)[-1], (1440,0,7.5))
 
     def test_no_route(self):
         with self.assertRaises(ValueError):

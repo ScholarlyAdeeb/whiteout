@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 from inference import attach
 from conditions import annotate
 from concurrent.futures import ThreadPoolExecutor
-from whiteout import Segment, readings
+from whiteout import DEPARTURES, Segment, readings
 import prior
 from area import cached
 from urllib.parse import urlsplit
@@ -82,7 +82,7 @@ def analyse(start, path, get, map_data):
         extra = [point for alt in (map_data or {}).get("others",[])
                  for _,_,point in samples(alt)]
         get = cached(fetch,extra)
-    trends = [[] for _ in range(17)]
+    trends = [[] for _ in range(len(DEPARTURES))]
     lines = []
     parts = list(samples(path,lines))
     if not parts:
@@ -93,7 +93,7 @@ def analyse(start, path, get, map_data):
         map_data["points"] = [p for _,_,p in parts]
     result = []
     fields = ["relative_humidity_2m","temperature_2m","dew_point_2m","weather_code","wind_speed_10m","pressure_msl","cloud_cover","pm2_5","pm10"]
-    layers = {key:[[] for _ in range(17)] for key in fields}
+    layers = {key:[[] for _ in range(len(DEPARTURES))] for key in fields}
     elapsed = start.minute
     anchor = start.replace(minute=30,second=0,microsecond=0).astimezone(timezone.utc)
     stamps = [(anchor+timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(48)]
@@ -122,16 +122,18 @@ def analyse(start, path, get, map_data):
             values = dict(zip(hourly["time"], hourly["visibility"], strict=True))
             result.append(Segment(km, minutes, tuple(values.get(t) for t in stamps), first_sample_minute=30))
             history = dict(zip(hourly["time"], zip(*(hourly.get(k,[]) for k in prior.FIELDS))))
-            for slot in range(17):
-                h = int((elapsed+minutes/2+slot*15)//60)
+            hours = [int((elapsed+minutes/2+delay)//60) for delay in DEPARTURES]
+            by_hour = {}
+            for h in set(hours):
                 utc = anchor+timedelta(hours=h)
                 local = utc.astimezone(IST)
-                trends[slot].append(prior.features(history,utc,local) if local.month in (11,12,1,2) and h<48 else None)
+                by_hour[h] = prior.features(history,utc,local) if local.month in (11,12,1,2) and h<len(stamps) else None
+            for slot,h in enumerate(hours):
+                trends[slot].append(by_hour[h])
             for key in fields:
                 source = aq.get("hourly",{}) if key.startswith("pm") else hourly
                 table = dict(zip(source.get("time",[]),source.get(key,[])))
-                for slot in range(17):
-                    h = int((elapsed+minutes/2+slot*15)//60)
+                for slot,h in enumerate(hours):
                     layers[key][slot].append(table.get(stamps[h]) if h<len(stamps) else None)
             elapsed += minutes
     if map_data is not None:
@@ -186,7 +188,7 @@ def resolve(query, get=fetch):
 
 def profile(route, minute=0):
     return dict(durations=[s.minutes for s in route], km=[s.km for s in route], minutes=sum(s.minutes for s in route),
-                rows=[[v for _, v in readings(route, delay+minute)] for delay in range(0,241,15)])
+                rows=[[v for _, v in readings(route, delay+minute)] for delay in DEPARTURES])
 
 
 def effective(option):
@@ -220,7 +222,8 @@ def plan(origin="Delhi", destination="Agra", departure="05:00", day=None):
         raise ValueError("Choose two different places.")
     host = os.getenv("WHITEOUT_OSRM_URL","https://router.project-osrm.org").rstrip("/")
     amazon = os.getenv("WHITEOUT_ROUTER") == "amazon"
-    if not amazon and (os.getenv("AWS_LAMBDA_FUNCTION_NAME") or os.getenv("WHITEOUT_ENV")=="production"):
+    sam_demo = os.getenv("AWS_SAM_LOCAL") == "true" and os.getenv("WHITEOUT_ENV") == "local"
+    if not amazon and not sam_demo and (os.getenv("AWS_LAMBDA_FUNCTION_NAME") or os.getenv("WHITEOUT_ENV")=="production"):
         if not urlsplit(host).hostname or urlsplit(host).hostname.rstrip(".")=="router.project-osrm.org":
             raise ValueError("Configure WHITEOUT_OSRM_URL for production routing.")
     road = host + "/route/v1/driving" + f"/{a[1]},{a[0]};{b[1]},{b[0]}"

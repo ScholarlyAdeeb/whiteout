@@ -201,12 +201,14 @@ export function Journey(props:Props){
   return ()=>{clearTimeout(timer);request.current?.abort()}
  },[])
  useEffect(()=>{
-  if(!playing)return
-  const timer=setInterval(()=>setSlot(v=>(v+1)%17),1000)
+  if(!playing || !plan)return
+  const timer=setInterval(()=>setSlot(v=>(v+1)%plan.rows.length),1000)
   return ()=>clearInterval(timer)
- },[playing])
+ },[playing,plan])
  const routes=plan?[plan,...plan.alternatives]:[],r=routes[idx],best=plan?.best
  const series=r?(layer==='visibility'?(raw?r.rows:r.effective??r.rows):r.layers[layer]??r.rows.map(row=>row.map(()=>null)))[slot]:[]
+ const last=(plan?.rows.length??1)-1
+ const jump=(index:number)=>{setPlaying(false);setSlot(index)}
  const time=(plan?.start??0)+slot*15
  const midpoint=r?time+sum(r.durations.slice(0,selected))+r.durations[selected]/2:0
  function inspect(j:number,key:string){
@@ -261,9 +263,14 @@ export function Journey(props:Props){
  <span>{layer==='visibility'?(raw?'Raw Open-Meteo forecast · ':'Airport-trained estimate where available · ')+'Red <200 m · Orange 200–999 m · Ink ≥1 km':layer==='cause'?'Blue = fog · Teal = mist · Brown = smog/haze · Ink = other':'Gold → red · 0–250+ µg/m³'} · Grey = unknown</span></div>
  <MapView route={r} series={series} layer={layer} select={setSelected} selected={selected} other={routes}/>
  <div className="dock">
+ <small>{last/4}h departure window · {plan.rows.length} choices · Hourly forecasts</small>
  <div className="duo"><h2>{clock(time)} IST</h2><button aria-label={playing?'Pause':'Play'} onClick={()=>setPlaying(!playing)}>{playing?<Pause/>:<Play/>}</button></div>
- <input aria-label="Departure scenario" type="range" min="0" max="16" value={slot} onChange={e=>{setPlaying(false);setSlot(+e.target.value)}}/>
- <div className="duo"><small>{clock(plan.start)}</small><small>{clock(plan.start+240)}</small></div>
+ <div className="timeSteps">
+ <button type="button" aria-label="15 minutes earlier" disabled={!slot} onClick={()=>jump(slot-1)}>−15m</button>
+ <input aria-label="Departure scenario" aria-valuetext={clock(time)+' IST'} type="range" min="0" max={last} value={slot} onChange={e=>jump(+e.target.value)}/>
+ <button type="button" aria-label="15 minutes later" disabled={slot===last} onClick={()=>jump(slot+1)}>+15m</button>
+ </div>
+ <div className="duo"><small>{clock(plan.start)}</small><small>{clock(plan.start+last*15)}</small></div>
  <div className="strip">{series.map((v,j)=><button key={j} aria-label={'Segment '+(j+1)+' '+value(layer,v)} aria-pressed={selected===j} style={{background:color(layer,v),flex:r.km[j]}} onClick={()=>setSelected(j)}/>)}</div>
  <b>{pointStart.toFixed(1)}–{km(pointStart+r.km[selected])} · {layer==='visibility'&&raw?'Raw forecast':labels[layer]} {value(layer,series[selected])}</b>
  <p className="segmentInfo">Midpoint ETA {clock(midpoint)} · Forecast {clock(Math.floor(midpoint/60)*60+30)} IST<br/>

@@ -12,6 +12,6 @@ class TestExposure(unittest.TestCase):
 
     def test_boundary(self):
         rows = compare([Segment(10, 10, (200,))])
-        self.assertEqual(len(rows), 17)
+        self.assertEqual(len(rows), 97)
         self.assertEqual(rows[0], (0, 0, 0))
-        self.assertEqual(rows[-1], (240, 0, 10))
+        self.assertEqual(rows[-1], (1440, 0, 10))
